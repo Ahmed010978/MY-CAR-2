@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            background: #0b0f17;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            overflow: hidden;
+        }
+        .music-card {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            background: rgba(24, 31, 46, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+        /* خلفية ضبابية من نفس صورة الألبوم */
+        .bg-blur {
+            position: absolute;
+            inset: -20px;
+            background-size: cover;
+            background-position: center;
+            filter: blur(28px) brightness(0.45);
+            z-index: 0;
+            transition: background-image 0.5s ease;
+        }
+        .album-art-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 120px;
+            height: 120px;
+            border-radius: 18px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .album-art-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+        .default-icon {
+            font-size: 44px;
+            color: #64748b;
+        }
+        .track-details {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            min-width: 0;
+        }
+        .song-title {
+            font-size: 22px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 6px;
+        }
+        .song-artist {
+            font-size: 16px;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 18px;
+        }
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        button {
+            background: rgba(255, 255, 255, 0.12);
+            border: none;
+            color: #fff;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+        }
+        button:active { transform: scale(0.92); }
+        button.play-btn {
+            width: 56px;
+            height: 56px;
+            background: #3b82f6;
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="music-card">
+    <div class="bg-blur" id="bg-blur"></div>
+
+    <div class="album-art-wrapper">
+        <img id="album-cover" alt="Album Art" />
+        <span class="default-icon" id="default-icon">🎵</span>
+    </div>
+
+    <div class="track-details">
+        <div class="song-title" id="song-title">لا يوجد تشغيل</div>
+        <div class="song-artist" id="song-artist">في انتظار الاتصال</div>
+
+        <div class="controls">
+            <button onclick="sendControl('next')">⏮</button>
+            <button class="play-btn" id="play-btn" onclick="sendControl('play_pause')">▶</button>
+            <button onclick="sendControl('prev')">⏭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function sendControl(action) {
+        if (window.AndroidBridge) {
+            window.AndroidBridge.mediaControl(action);
+        }
+    }
+
+    window.updateMusicInfo = function(data) {
+        document.getElementById('song-title').innerText = data.title || 'لا يوجد تشغيل';
+        document.getElementById('song-artist').innerText = data.artist || '';
+        document.getElementById('play-btn').innerText = data.isPlaying ? '⏸' : '▶';
+
+        const coverImg = document.getElementById('album-cover');
+        const defaultIcon = document.getElementById('default-icon');
+        const bgBlur = document.getElementById('bg-blur');
+
+        if (data.albumArt && data.albumArt.startsWith('data:image')) {
+            coverImg.src = data.albumArt;
+            coverImg.style.display = 'block';
+            defaultIcon.style.display = 'none';
+            bgBlur.style.backgroundImage = `url('${data.albumArt}')`;
+        } else {
+            coverImg.style.display = 'none';
+            defaultIcon.style.display = 'block';
+            bgBlur.style.backgroundImage = 'none';
+        }
+    };
+</script>
+
+</body>
+</html>
