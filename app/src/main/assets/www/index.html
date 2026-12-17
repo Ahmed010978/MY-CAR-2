@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" id="vp" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- 1.8.15: بعض شاشات السيارة عرضية بس كثافتها عالية (مثلًا 1024×600 بكثافة 1.5)، فالتطبيق يشوف عرض ~680
+       ويحسبها جوال طولي: البطاقات فوق بعض وتنسحب. الشاشة العرضية الضيقة تتعامل كأن عرضها 1024
+       والمتصفح يصغّرها على قد الشاشة، فيطلع التصميم العرضي كامل بدون سحب. (ES5 لأقدم WebView) -->
+  <script>
+  (function () {
+    var vp = document.getElementById('vp'), cur = '';
+    function fit() {
+      var s = (window.visualViewport && window.visualViewport.scale) || 1;
+      var w = Math.round(window.innerWidth * s), h = Math.round(window.innerHeight * s);
+      if (!w || !h) return;
+      var c = (w > h * 1.15 && w < 760) ? 'width=1024, user-scalable=no, viewport-fit=cover'
+                                        : 'width=device-width, initial-scale=1, viewport-fit=cover';
+      if (c !== cur) { cur = c; vp.setAttribute('content', c); document.documentElement.setAttribute('data-fit', c.charAt(6) === '1' ? 'wide' : ''); }
+    }
+    fit();
+    window.addEventListener('resize', function () { setTimeout(fit, 60); });
+  })();
+  </script>
+  <meta name="theme-color" content="#06080d">
+  <title>وضع السيارة</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="stage" id="main"></main>
+  <div class="modal-back" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="mi" id="modalIcon"></div>
+      <p id="modalText"></p>
+      <div class="row end">
+        <button class="btn ghost" id="modalNo">إلغاء</button>
+        <button class="btn" id="modalYes">موافق</button>
+      </div>
+    </div>
+  </div>
+  <div class="cam-banner" id="camBanner" role="alert" hidden></div>
+  <div class="car-alert" id="carAlert" role="alert" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+  <!-- شبكة أمان (ES5 عشان تشتغل على أقدم WebView): لو التطبيق ما اشتغل، نوري رسالة واضحة بدل شاشة فاضية -->
+  <script>
+  (function () {
+    var errs = [];
+    window.addEventListener('error', function (e) { errs.push((e.message || 'error') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); });
+    window.addEventListener('unhandledrejection', function (e) { errs.push('promise: ' + (e.reason && e.reason.message || e.reason)); });
+    function check() {
+      var m = document.getElementById('main');
+      if ((m && m.children.length) || document.querySelector('.gzl') || document.getElementById('gzFail')) return;
+      var cv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?';
+      var d = document.createElement('div');
+      d.id = 'gzFail';
+      d.setAttribute('style', 'position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:99;background:#06080d;color:#e8ecf3;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.8 sans-serif;text-align:center;direction:rtl');
+      d.innerHTML = '<div style="max-width:620px"><div style="font-size:26px;font-weight:700;margin-bottom:10px">ما قدر «وضع السيارة» يشتغل على هذا الجهاز</div>' +
+        '<div>غالبًا متصفح النظام (Android System WebView) قديم. حدّثه من Google Play، أو حدّث Chrome، وبعدها افتح التطبيق من جديد.</div>' +
+        '<div style="margin:16px 0"><button id="gzUpd" style="font:inherit;padding:10px 22px;margin:4px;border:0;border-radius:12px;background:#4c8dff;color:#fff">افتح صفحة التحديث</button>' +
+        '<button id="gzRe" style="font:inherit;padding:10px 22px;margin:4px;border:0;border-radius:12px;background:#2a3140;color:#fff">جرّب مرة ثانية</button></div>' +
+        '<div style="font-size:13px;opacity:.6;direction:ltr">WebView ' + cv + ' · ' + (errs.slice(0, 2).join(' | ') || 'no start').replace(/</g, '&lt;') + '</div>' +
+        '<div style="font-size:13px;opacity:.6">صوّر هذي الشاشة وأرسلها لنا لو ما انحلّت.</div></div>';
+      document.body.appendChild(d);
+      var w = setInterval(function () { if (m && m.children.length) { clearInterval(w); if (d.parentNode) d.parentNode.removeChild(d); } }, 1000);
+      document.getElementById('gzRe').onclick = function () { location.reload(); };
+      document.getElementById('gzUpd').onclick = function () {
+        var u = 'https://play.google.com/store/apps/details?id=com.google.android.webview';
+        if (window.NativeBridge && NativeBridge.openUrl) NativeBridge.openUrl(u); else window.open(u, '_blank');
+      };
+    }
+    setTimeout(check, 7000);
+    // نبلّغ أندرويد أول ما يطلع شي، عشان يتأكد إن الشاشة فعلًا رسمته (وضع التوافق)
+    var told = false;
+    var rp = setInterval(function () {
+      var m = document.getElementById('main');
+      if (told) return clearInterval(rp);
+      if ((m && m.children.length) || document.querySelector('.gzl') || document.getElementById('gzFail')) {
+        told = true; clearInterval(rp);
+        try { if (window.NativeBridge && NativeBridge.pageReady) NativeBridge.pageReady(); } catch (e) { /* نسخة قديمة */ }
+      }
+    }, 400);
+  })();
+  </script>
+  <!-- TEST BUILD ONLY: تم تجاوز شاشة التفعيل للاختبار المحلي -->
+  <script src="oldweb.js"></script>
+  <script src="icons.js"></script>
+  <script src="dtc.js"></script>
+  <script src="prayer.js"></script>
+  <script src="cars.js"></script>
+  <script src="map.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
